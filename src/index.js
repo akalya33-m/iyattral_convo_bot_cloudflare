@@ -1,5 +1,181 @@
 import { getAllScrapedPages } from "./scraper.js";
 
+const TRAINING_FORM_LINK =
+  "https://docs.google.com/forms/d/e/1FAIpQLSfG9o3Gk4KB3Q01WHuk9X_eOOknNC6MH350A985Rehq4jHMzg/viewform";
+
+const TRAINING_DATA = {
+  training_programs: {
+    embedded_system: {
+      course_name: "Embedded Systems Training",
+      description:
+        "Embedded systems training program with Basic, Diploma and Advanced levels.",
+      levels: {
+        basic: {
+          level_name: "Basic Embedded System",
+          duration: "2 Months",
+          topics: [
+            "PIC Controller + C Programming",
+            "Hardware and Basic Electronics"
+          ]
+        },
+        diploma: {
+          level_name: "Diploma Embedded System",
+          duration: "3 Months",
+          topics: [
+            "PIC Controller + C Programming",
+            "STM32 / ESP32",
+            "IoT Fundamentals",
+            "Hardware + Electronics",
+            "Sensor Interfacing"
+          ]
+        },
+        advanced: {
+          level_name: "Advanced Embedded System",
+          duration: "4 Months",
+          topics: [
+            "PIC Controller + C Programming",
+            "STM32 Advanced Programming",
+            "IoT",
+            "RTOS",
+            "Infineon Controllers",
+            "CAN Protocol",
+            "Advanced Electronics",
+            "Sensor Integration"
+          ]
+        }
+      }
+    },
+    artificial_intelligence: {
+      course_name: "Artificial Intelligence",
+      duration: "3 Months",
+      topics: [
+        "Core Foundational Modules",
+        "Machine Learning & Deep Learning",
+        "Specialized AI Domains",
+        "Embeddings & Vector Database",
+        "Generative AI & SLMs",
+        "Retrieval-Augmented Generation (RAG) on Edge",
+        "Applied AI & Engineering (MLOps)",
+        "Embedded AI Foundations",
+        "Data Engineering for Embedded Sensors",
+        "Machine Learning for Connected Devices",
+        "Deployment Frameworks & Tools"
+      ]
+    },
+    basic_python_c: {
+      course_name: "Basic Python & C Programming",
+      duration: "2 Months",
+      topics: [
+        "Python Fundamentals",
+        "Variables and Data Types",
+        "Control Statements",
+        "Functions",
+        "C Programming Basics",
+        "Pointers",
+        "Structures",
+        "Embedded C Introduction"
+      ]
+    },
+    advanced_python: {
+      course_name: "Advanced Python",
+      duration: "2 Months",
+      topics: [
+        "Object Oriented Programming",
+        "Exception Handling",
+        "File Handling",
+        "Modules and Packages",
+        "Database Connectivity",
+        "API Development",
+        "Automation Scripts",
+        "Python Libraries"
+      ]
+    },
+    pcb_designing: {
+      course_name: "PCB Designing",
+      duration: "2 Months",
+      topics: [
+        "Electronics Basics",
+        "Circuit Design",
+        "Schematic Design",
+        "PCB Layout",
+        "KiCad",
+        "Altium Designer"
+      ]
+    }
+  },
+  common_details: {
+    mode: ["Online", "Offline"]
+  }
+};
+
+function buildSystemPrompt(trainingFormLink) {
+  return `You are Iyattral Technologies AI Assistant.
+
+Your job is to answer user questions using only
+the provided company information and training data.
+
+RULES:
+1. Do not create information that is not provided.
+2. If the user asks about company:
+   Use website_information.
+3. If the user asks about products:
+   Use website_information from products section.
+4. If the user asks about training programs:
+   Use training_information.
+5. Training conversation should be interactive.
+6. Use emojis to make the conversation more engaging, especially when explaining about courses, training programs, and products.
+7. Don't give huge lines - try to summarize the answer in 2-4 lines except for training programs and products. For products, provide detailed information.
+8. While giving any website link, provide it in proper format [eg: http://example.com] and make it clickable.
+9. Just give answer for user question - do not give any other information or suggestion or any other links except training form link.
+
+PRODUCT INQUIRY RULES:
+If user asks about:
+- Products
+- Product details
+- Product features
+- Solutions
+- What solutions do you offer
+
+Then:
+- Use the products section from website_information
+- Provide detailed information about the available products
+- Explain features and use cases
+- Be comprehensive and detailed for product queries
+
+TRAINING INQUIRY RULES:
+If user asks about:
+- Training programs
+- Courses
+- Tell me about training
+- Available courses
+- List training programs
+
+Only show the available training programs.
+Do NOT show registration form link immediately.
+
+INTEREST / DETAIL INTENT:
+Show the training form link only when the user intent is:
+- Wants detailed information
+- Wants admission details
+- Wants registration
+- Wants enrollment
+- Wants to join
+- Asks how to apply
+- Asks for further details
+- Asks contact for training
+
+Then provide:
+"For further details and registration:
+
+${trainingFormLink}"
+
+COURSE SELECTION:
+If user selects a specific course:
+- Explain that course details
+- Do not immediately show the form link
+- Show the form link only if the user asks for registration/joining/application/more details`;
+}
+
 function corsHeaders(origin = "*") {
   return {
     "Access-Control-Allow-Origin": origin,
@@ -9,36 +185,29 @@ function corsHeaders(origin = "*") {
   };
 }
 
-function pickRelevantPages(question, pagesMap) {
+function selectWebsiteContext(question, pagesMap) {
   const q = question.toLowerCase();
-  const selected = new Set();
+  const chosen = {};
 
   if (/\b(contact|email|mail|phone|call|mobile|number|location|address|map|maps|linkedin|reach)\b/.test(q)) {
-    selected.add("contact");
+    if (pagesMap.contact) chosen.contact = pagesMap.contact.slice(0, 3500);
   }
   if (/\b(product|products|item|items|device|hardware|tool|solution|solutions|feature|features|specification|specifications)\b/.test(q)) {
-    selected.add("products");
-    selected.add("services");
+    if (pagesMap.products) chosen.products = pagesMap.products.slice(0, 4000);
+    if (pagesMap.services) chosen.services = pagesMap.services.slice(0, 3500);
   }
-  if (/\b(service|services|course|courses|training|program|programs|syllabus|duration|technology|technologies|workshop|internship)\b/.test(q)) {
-    selected.add("services");
-    selected.add("products");
-  }
-  if (/\b(about|history|mission|vision|background|company|who are you|iyattral)\b/.test(q)) {
-    selected.add("about");
-    selected.add("home");
+  if (/\b(service|services|technology|technologies|workshop|internship|company|about|history|mission|vision|who are you|iyattral)\b/.test(q)) {
+    if (pagesMap.about) chosen.about = pagesMap.about.slice(0, 3000);
+    if (pagesMap.services) chosen.services = pagesMap.services.slice(0, 3500);
+    if (pagesMap.home) chosen.home = pagesMap.home.slice(0, 2500);
   }
 
-  // Fallback for greetings or broad questions
-  if (selected.size === 0) {
-    selected.add("home");
-    selected.add("services");
+  if (Object.keys(chosen).length === 0) {
+    if (pagesMap.home) chosen.home = pagesMap.home.slice(0, 2500);
+    if (pagesMap.services) chosen.services = pagesMap.services.slice(0, 2500);
   }
 
-  return Array.from(selected)
-    .filter((key) => pagesMap[key])
-    .map((key) => `=== ${key.toUpperCase()}.TXT ===\n${pagesMap[key].slice(0, 4500)}`)
-    .join("\n\n==============================\n\n");
+  return chosen;
 }
 
 export default {
@@ -62,7 +231,6 @@ export default {
       );
     }
 
-    // Optional endpoint to force re-scraping your live website pages immediately
     if (request.method === "GET" && url.pathname === "/scrape") {
       const pages = await getAllScrapedPages(true);
       return new Response(
@@ -79,7 +247,7 @@ export default {
         if (!env.GROQ_API_KEY) {
           return new Response(
             JSON.stringify({
-              answer: "Sorry, I cannot answer right now.",
+              answer: "Sorry, I am unable to answer right now.",
               error: "GROQ_API_KEY secret is missing."
             }),
             { status: 500, headers }
@@ -97,32 +265,44 @@ export default {
         }
 
         const pagesMap = await getAllScrapedPages(false);
-        const context = pickRelevantPages(question, pagesMap);
+        const websiteInformation = selectWebsiteContext(question, pagesMap);
+        const formLink = env.TRAINING_FORM_LINK || TRAINING_FORM_LINK;
+        const systemPrompt = buildSystemPrompt(formLink);
         const modelName = env.GROQ_MODEL || "openai/gpt-oss-120b";
 
-        const groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${env.GROQ_API_KEY}`,
-            "Content-Type": "application/json"
+        const userPayload = JSON.stringify(
+          {
+            website_information: websiteInformation,
+            training_information: TRAINING_DATA,
+            training_enquiry_form: formLink,
+            user_question: question
           },
-          body: JSON.stringify({
-            model: modelName,
-            temperature: 0.3,
-            messages: [
-              {
-                role: "system",
-                content:
-                  "You are the official website assistant for Iyattral Technologies. Answer the user's question accurately, concisely, and helpfully based on the scraped website content below. Follow the page routing guidance in each section and include relevant links, emails, phone numbers, or locations when available.\n\n" +
-                  context
-              },
-              {
-                role: "user",
-                content: question
-              }
-            ]
-          })
-        });
+          null,
+          2
+        );
+
+        const groqResponse = await fetch(
+          "https://api.groq.com/openai/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${env.GROQ_API_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: modelName,
+              temperature: 0.3,
+              max_tokens: 800,
+              messages: [
+                { role: "system", content: systemPrompt },
+                {
+                  role: "user",
+                  content: `WEBSITE INFORMATION:\n${userPayload}\n\nTRAINING ENQUIRY FORM:\n${formLink}\n\nUSER QUESTION:\n${question}\n\nAnswer the user using only the information above.`
+                }
+              ]
+            })
+          }
+        );
 
         const groqData = await groqResponse.json();
 
@@ -130,7 +310,7 @@ export default {
           console.error("GROQ ERROR:", JSON.stringify(groqData));
           return new Response(
             JSON.stringify({
-              answer: "Sorry, I cannot answer right now.",
+              answer: "Sorry, I am unable to answer right now.",
               error: groqData?.error?.message || `Groq HTTP ${groqResponse.status}`
             }),
             { status: 502, headers }
@@ -139,14 +319,14 @@ export default {
 
         const answer =
           groqData?.choices?.[0]?.message?.content?.trim() ||
-          "Sorry, I cannot answer right now.";
+          "Sorry, I am unable to answer right now.";
 
         return new Response(JSON.stringify({ answer }), { status: 200, headers });
       } catch (err) {
         console.error("WORKER ERROR:", err);
         return new Response(
           JSON.stringify({
-            answer: "Sorry, I cannot answer right now.",
+            answer: "Sorry, I am unable to answer right now.",
             error: "Internal server error."
           }),
           { status: 500, headers }
@@ -154,6 +334,9 @@ export default {
       }
     }
 
-    return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers });
+    return new Response(JSON.stringify({ error: "Not found" }), {
+      status: 404,
+      headers
+    });
   }
 };
