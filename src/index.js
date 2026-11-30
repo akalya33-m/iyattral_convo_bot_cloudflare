@@ -134,7 +134,7 @@ RULES:
 CONTACT INQUIRY RULES:
 When the user asks for contact details, provide these items in this order:
 1. Email from website_information.
-2. LinkedIn profile link: https://www.linkedin.com/in/iyattral-technologies-496b74358/
+2. LinkedIn profile link: https://www.linkedin.com/in/iyattral-technologies-496b74358/ 
 3. Phone: 9944524154.
 Do not invent an email address or LinkedIn information if it is not present.
 
