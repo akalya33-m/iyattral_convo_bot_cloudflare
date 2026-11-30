@@ -203,14 +203,12 @@ function getContactAnswer(contactContent = "") {
   const details = [];
 
   if (email) {
-    details.push(`<strong>Email:</strong> <a href="mailto:${email}">${email}</a>`);
+    details.push(`Email: ${email}`);
   }
-  details.push(
-    `<strong>LinkedIn:</strong> <a href="${LINKEDIN_URL}">${LINKEDIN_URL}</a>`
-  );
-  details.push(`<strong>Phone:</strong> ${CONTACT_PHONE}`);
+  details.push(`LinkedIn: ${LINKEDIN_URL}`);
+  details.push(`Phone: ${CONTACT_PHONE}`);
 
-  return details.join("<br>");
+  return details.join("\n");
 }
 
 function isContactInquiry(question) {
@@ -359,9 +357,10 @@ export default {
           );
         }
 
-        const answer =
-          groqData?.choices?.[0]?.message?.content?.trim() ||
-          "Sorry, I am unable to answer right now.";
+        const generatedAnswer = groqData?.choices?.[0]?.message?.content?.trim();
+        const answer = generatedAnswer
+          ? generatedAnswer.replace(/\*/g, "")
+          : "Sorry, I am unable to answer right now.";
 
         return new Response(JSON.stringify({ answer }), { status: 200, headers });
       } catch (err) {
