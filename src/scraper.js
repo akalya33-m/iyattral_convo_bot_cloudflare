@@ -40,6 +40,7 @@ This page contains complete service details.`,
   contact: `PAGE TYPE: CONTACT PAGE
 
 This page contains official contact information.
+Official phone number: 9944524154.
 
 Use this page for:
 - Email
