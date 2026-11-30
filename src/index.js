@@ -3,7 +3,6 @@ import { getAllScrapedPages } from "./scraper.js";
 const TRAINING_FORM_LINK =
   "https://docs.google.com/forms/d/e/1FAIpQLSfG9o3Gk4KB3Q01WHuk9X_eOOknNC6MH350A985Rehq4jHMzg/viewform";
 const CONTACT_PHONE = "9944524154";
-const LINKEDIN_URL = "https://www.linkedin.com/in/iyattral-technologies-496b74358/";
 
 const TRAINING_DATA = {
   training_programs: {
@@ -134,8 +133,9 @@ RULES:
 CONTACT INQUIRY RULES:
 When the user asks for contact details, provide these items in this order:
 1. Email from website_information.
-2. LinkedIn profile link: https://www.linkedin.com/in/iyattral-technologies-496b74358/ 
+2. LinkedIn profile link from website_information.
 3. Phone: 9944524154.
+Use plain text labels, with each detail on its own line.
 Do not invent an email address or LinkedIn information if it is not present.
 
 PRODUCT INQUIRY RULES:
@@ -200,15 +200,20 @@ function corsHeaders(origin = "*") {
 
 function getContactAnswer(contactContent = "") {
   const email = contactContent.match(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i)?.[0];
+  const linkedin = contactContent
+    .match(/https?:\/\/(?:www\.)?linkedin\.com\/[^\s<>"')\]]+/i)?.[0]
+    ?.replace(/[.,;]+$/, "");
   const details = [];
 
   if (email) {
     details.push(`Email: ${email}`);
   }
-  details.push(`LinkedIn: ${LINKEDIN_URL}`);
+  if (linkedin) {
+    details.push(`LinkedIn: ${linkedin}`);
+  }
   details.push(`Phone: ${CONTACT_PHONE}`);
 
-  return details.join("\n");
+  return details.join("<br>");
 }
 
 function isContactInquiry(question) {
