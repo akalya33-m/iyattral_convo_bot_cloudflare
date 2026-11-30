@@ -2,6 +2,8 @@ import { getAllScrapedPages } from "./scraper.js";
 
 const TRAINING_FORM_LINK =
   "https://docs.google.com/forms/d/e/1FAIpQLSfG9o3Gk4KB3Q01WHuk9X_eOOknNC6MH350A985Rehq4jHMzg/viewform";
+const CONTACT_PHONE = "9944524154";
+const LINKEDIN_URL = "https://www.linkedin.com/in/iyattral-technologies-496b74358/";
 
 const TRAINING_DATA = {
   training_programs: {
@@ -123,7 +125,7 @@ RULES:
 4. If the user asks about training programs:
    Use training_information.
 5. Training conversation should be interactive.
-6. Keep the reply clean and professional. Do not use emojis, decorative symbols, or icon characters.
+6. Keep the reply clean and professional. Do not use emojis, decorative symbols, icon characters, or asterisks for Markdown emphasis.
 7. Keep lines short and easy to scan. Use concise answers, except when the user asks for product or training details.
 8. While giving any website link, provide it in proper format [eg: http://example.com] and make it clickable.
 9. Just give answer for user question - do not give any other information or suggestion or any other links except training form link.
@@ -193,6 +195,28 @@ function corsHeaders(origin = "*") {
     "Access-Control-Allow-Headers": "Content-Type",
     "Content-Type": "application/json"
   };
+}
+
+function getContactAnswer(contactContent = "") {
+  const email = contactContent.match(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i)?.[0];
+  const details = [];
+
+  if (email) {
+    details.push(`<strong>Email:</strong> <a href="mailto:${email}">${email}</a>`);
+  }
+  details.push(`<strong>Phone:</strong> ${CONTACT_PHONE}`);
+  details.push(
+    `<strong>LinkedIn:</strong> <a href="${LINKEDIN_URL}">${LINKEDIN_URL}</a>`
+  );
+
+  return details.join("<br>");
+}
+
+function isContactInquiry(question) {
+  return (
+    /\b(contact|email|mail|phone|mobile|call|linkedin|reach)\b/i.test(question) &&
+    !/\b(training|course|class|program)\b/i.test(question)
+  );
 }
 
 function selectWebsiteContext(question, pagesMap) {
@@ -275,6 +299,13 @@ export default {
         }
 
         const pagesMap = await getAllScrapedPages(false);
+        if (isContactInquiry(question)) {
+          return new Response(
+            JSON.stringify({ answer: getContactAnswer(pagesMap.contact) }),
+            { status: 200, headers }
+          );
+        }
+
         const websiteInformation = selectWebsiteContext(question, pagesMap);
         const formLink = env.TRAINING_FORM_LINK || TRAINING_FORM_LINK;
         const systemPrompt = buildSystemPrompt(formLink);
