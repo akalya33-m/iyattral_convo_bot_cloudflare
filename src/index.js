@@ -129,12 +129,13 @@ RULES:
 7. Keep lines short and easy to scan. Use concise answers, except when the user asks for product or training details.
 8. While giving any website link, provide it in proper format [eg: http://example.com] and make it clickable.
 9. Just give answer for user question - do not give any other information or suggestion or any other links except training form link.
+10. Do not include email, phone, or LinkedIn details unless the user asks for contact information.
 
 CONTACT INQUIRY RULES:
 When the user asks for contact details, provide these items in this order:
 1. Email from website_information.
-2. Phone: 9944524154.
-3. LinkedIn profile link or ID from website_information.
+2. LinkedIn profile link: https://www.linkedin.com/in/iyattral-technologies-496b74358/
+3. Phone: 9944524154.
 Do not invent an email address or LinkedIn information if it is not present.
 
 PRODUCT INQUIRY RULES:
@@ -204,10 +205,10 @@ function getContactAnswer(contactContent = "") {
   if (email) {
     details.push(`<strong>Email:</strong> <a href="mailto:${email}">${email}</a>`);
   }
-  details.push(`<strong>Phone:</strong> ${CONTACT_PHONE}`);
   details.push(
     `<strong>LinkedIn:</strong> <a href="${LINKEDIN_URL}">${LINKEDIN_URL}</a>`
   );
+  details.push(`<strong>Phone:</strong> ${CONTACT_PHONE}`);
 
   return details.join("<br>");
 }
